@@ -13,7 +13,7 @@ class RewardsApiClient extends BaseApiService {
         if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
       };
 
-      final response = await get('/api/v1/rewards', headers: headers);
+      final response = await get('/rewards', headers: headers);
       if (response is Map && response.containsKey('rewards')) {
         final list = response['rewards'] as List;
         return list.map((json) => Reward.fromJson(json as Map<String, dynamic>)).toList();
@@ -38,7 +38,7 @@ class RewardsApiClient extends BaseApiService {
       };
 
       final response = await post(
-        '/api/rewards/redeem',
+        '/rewards/redeem',
         {'reward_id': rewardId, 'cost': cost},
         headers: headers,
       );

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:caminhandojuntos/models/user_progress.dart';
+import 'package:caminhandojuntos/services/auth_api_client.dart';
 import 'package:caminhandojuntos/services/logger_service.dart';
 import 'package:caminhandojuntos/services/rewards_api_client.dart';
 import 'package:flutter/widgets.dart';
@@ -48,6 +49,7 @@ class DashboardNotifier extends StateNotifier<DashboardState> with WidgetsBindin
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       checkAndResetForNewDay();
+      loadProgress();
     }
   }
 
@@ -88,6 +90,27 @@ class DashboardNotifier extends StateNotifier<DashboardState> with WidgetsBindin
         final data = json.decode(jsonString) as Map<String, dynamic>;
         state = state.copyWith(progress: UserProgress.fromJson(data));
       }
+
+      // Tenta buscar progresso autoritativo do servidor Java
+      try {
+        final authClient = AuthApiClient();
+        final serverProgress = await authClient.fetchProgress();
+        if (serverProgress != null) {
+          final updated = state.progress.copyWith(
+            steps: serverProgress['steps'] as int? ?? state.progress.steps,
+            goalSteps: serverProgress['goalSteps'] as int? ?? state.progress.goalSteps,
+            coins: serverProgress['coins'] as int? ?? state.progress.coins,
+            distanceKm: (serverProgress['distanceKm'] as num?)?.toDouble() ?? state.progress.distanceKm,
+            durationMinutes: (serverProgress['durationMinutes'] as num?)?.toInt() ?? state.progress.durationMinutes,
+            calories: serverProgress['calories'] as int? ?? state.progress.calories,
+          );
+          state = state.copyWith(progress: updated);
+          _saveProgress(updated);
+        }
+      } catch (e) {
+        AppLogger.e('Aviso: Falha ao buscar progresso do servidor, usando cache local', e);
+      }
+
       checkAndResetForNewDay();
     } catch (e) {
       AppLogger.e('Erro ao carregar progresso do dashboard', e);

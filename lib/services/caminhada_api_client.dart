@@ -11,7 +11,7 @@ class CaminhadaApiClient extends BaseApiService {
         throw const SessaoExpiradaException();
       }
       final headers = {'Authorization': 'Bearer $token'};
-      final response = await post('/api/caminhada/sync', payload, headers: headers);
+      final response = await post('/caminhada/sync', payload, headers: headers);
       return response;
     } catch (e) {
       rethrow;

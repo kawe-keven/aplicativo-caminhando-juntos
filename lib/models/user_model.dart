@@ -22,12 +22,14 @@ class EmergencyContact {
 class UserModel {
   final String name;
   final int age;
+  final String phone;
   final List<EmergencyContact> emergencyContacts;
   final bool isRegistered;
 
   UserModel({
     this.name = '',
     this.age = 60,
+    this.phone = '',
     List<EmergencyContact>? emergencyContacts,
     this.isRegistered = false,
   }) : emergencyContacts = emergencyContacts ?? [];
@@ -40,12 +42,14 @@ class UserModel {
   UserModel copyWith({
     String? name,
     int? age,
+    String? phone,
     List<EmergencyContact>? emergencyContacts,
     bool? isRegistered,
   }) {
     return UserModel(
       name: name ?? this.name,
       age: age ?? this.age,
+      phone: phone ?? this.phone,
       emergencyContacts: emergencyContacts ?? this.emergencyContacts,
       isRegistered: isRegistered ?? this.isRegistered,
     );
@@ -55,6 +59,7 @@ class UserModel {
     return {
       'name': name,
       'age': age,
+      'phone': phone,
       'emergencyContacts': emergencyContacts.map((c) => c.toMap()).toList(),
       'isRegistered': isRegistered,
     };
@@ -77,6 +82,7 @@ class UserModel {
     return UserModel(
       name: map['name'] ?? '',
       age: map['age'] ?? 60,
+      phone: map['phone'] ?? '',
       emergencyContacts: contacts,
       isRegistered: map['isRegistered'] ?? false,
     );

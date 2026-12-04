@@ -1,4 +1,6 @@
 import 'package:caminhandojuntos/models/user_model.dart';
+import 'package:caminhandojuntos/services/auth_api_client.dart';
+import 'package:caminhandojuntos/services/logger_service.dart';
 import 'package:caminhandojuntos/services/user_storage_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -31,6 +33,10 @@ class UserNotifier extends StateNotifier<UserModel> {
     if (age >= 0 && age <= 130) {
       state = state.copyWith(age: age);
     }
+  }
+
+  void updatePhone(String phone) {
+    state = state.copyWith(phone: phone);
   }
 
   void updateEmergencyContacts(List<EmergencyContact> contacts) {
@@ -71,19 +77,54 @@ class UserNotifier extends StateNotifier<UserModel> {
     state = state.copyWith(emergencyContacts: contacts);
   }
 
-  /// Finaliza o cadastro e salva no disco.
+  /// Finaliza o cadastro e sincroniza com o Backend Java.
   Future<void> completeRegistration() async {
-    // REGRA SOS: Solicita permissão de ligação no momento do cadastro
     await Permission.phone.request();
     
+    try {
+      final authClient = AuthApiClient();
+      final phoneToUse = state.phone.isNotEmpty ? state.phone : (state.emergencyContactPhone.isNotEmpty ? state.emergencyContactPhone : '(11) 98765-4321');
+
+      // 1) Login / Auto-registro no backend Java
+      await authClient.login(phoneToUse, '1234');
+
+      // 2) Envio do perfil completo para /users/register
+      final contactsDto = state.emergencyContacts.map((c) => {
+        'name': c.name,
+        'phone': c.phone,
+      }).toList();
+
+      await authClient.registerProfile({
+        'name': state.name,
+        'age': state.age,
+        'emergencyContacts': contactsDto,
+      });
+    } catch (e) {
+      AppLogger.e('Aviso: Falha ao comunicar com o backend Java no registro, prosseguindo localmente', e);
+    }
+
     state = state.copyWith(isRegistered: true);
     await _storage.saveUser(state);
   }
 
   /// Atualiza dados existentes (perfil).
   Future<void> updateUser() async {
-    // Garante que a permissão foi solicitada ao atualizar contatos
     await Permission.phone.request();
+    try {
+      final authClient = AuthApiClient();
+      final contactsDto = state.emergencyContacts.map((c) => {
+        'name': c.name,
+        'phone': c.phone,
+      }).toList();
+
+      await authClient.registerProfile({
+        'name': state.name,
+        'age': state.age,
+        'emergencyContacts': contactsDto,
+      });
+    } catch (e) {
+      AppLogger.e('Aviso: Falha ao atualizar perfil no backend Java', e);
+    }
     await _storage.saveUser(state);
   }
 
