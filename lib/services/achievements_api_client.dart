@@ -12,7 +12,7 @@ class AchievementsApiClient extends BaseApiService {
         if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
       };
 
-      final response = await get('/api/v1/achievements', headers: headers);
+      final response = await get('/achievements', headers: headers);
       if (response is Map && response.containsKey('achievements')) {
         final list = response['achievements'] as List;
         return list.map((json) => Achievement.fromJson(json as Map<String, dynamic>)).toList();
